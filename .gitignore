@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# PyInstaller build artifacts
+build/
+dist/
+
+# Local user config & recorded data (personal, don't publish)
+hotkeys.json
+recordings/
+*.mhrec
