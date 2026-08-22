@@ -6,8 +6,8 @@ hiddenimports += collect_submodules('pynput')
 
 
 a = Analysis(
-    ['app.py'],
-    pathex=[],
+    ['main.py'],
+    pathex=['src'],
     binaries=[],
     datas=[],
     hiddenimports=hiddenimports,

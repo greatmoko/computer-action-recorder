@@ -13,7 +13,7 @@ import pynput.keyboard
 import pynput.mouse
 
 user32 = ctypes.windll.user32
-PROJ = os.path.dirname(os.path.abspath(__file__))
+PROJ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
 EXE = os.path.join(PROJ, "dist", "MacroRecorder.exe")
 REC_DIR = os.path.join(PROJ, "dist", "recordings")
 TITLE = "MyHome 鼠标键盘宏录制器"

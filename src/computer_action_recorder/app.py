@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""MyHome 鼠标键盘宏录制器 —— 主界面。
+"""电脑动作录制播放器 —— 主界面。
 
 录制：全局捕获鼠标点击 / 滚轮 / 键盘按键（含位置与相对延时）。
 回放：从 .mhrec 文件按顺序注入，支持速度、循环、坐标缩放、可停止。
@@ -16,17 +16,22 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from pynput import keyboard as pynput_keyboard
 
-import format as fmt
-import hotkeys as hk
-import player as player_mod
-import recorder as rec_mod
+from computer_action_recorder import format as fmt
+from computer_action_recorder import hotkeys as hk
+from computer_action_recorder import player as player_mod
+from computer_action_recorder import recorder as rec_mod
 
 
 
 def app_dir():
+    """程序数据目录：recordings/ 与 hotkeys.json 的落点。
+
+    打包(exe)后为 exe 所在目录；源码运行时为项目根（src 上两级）。
+    """
     if getattr(sys, "frozen", False):
         return os.path.dirname(sys.executable)
-    return os.path.dirname(os.path.abspath(__file__))
+    return os.path.abspath(os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), os.pardir, os.pardir))
 
 
 class App:
@@ -69,7 +74,7 @@ class App:
 
     # ==================== 界面 ====================
     def _build_ui(self):
-        self.root.title("MyHome 鼠标键盘宏录制器")
+        self.root.title("电脑动作录制播放器")
         self.root.geometry("960x930")      # 初始界面在 640x620 基础上放大 50%
         self.root.minsize(640, 620)
 
@@ -881,7 +886,7 @@ def main():
     if ctypes.windll.kernel32.GetLastError() == 183:   # ERROR_ALREADY_EXISTS
         # 已有实例在运行：把它的主窗口调到前台，本实例直接退出
         try:
-            hwnd = ctypes.windll.user32.FindWindowW(None, "MyHome 鼠标键盘宏录制器")
+            hwnd = ctypes.windll.user32.FindWindowW(None, "电脑动作录制播放器")
             if hwnd:
                 ctypes.windll.user32.ShowWindow(hwnd, 9)   # SW_RESTORE
                 ctypes.windll.user32.SetForegroundWindow(hwnd)

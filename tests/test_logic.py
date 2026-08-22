@@ -6,11 +6,12 @@ import tempfile
 import threading
 import time
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.abspath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")))
 
-import format as fmt
-import player as player_mod
-import recorder as rec_mod
+from computer_action_recorder import format as fmt
+from computer_action_recorder import player as player_mod
+from computer_action_recorder import recorder as rec_mod
 from pynput import keyboard
 
 print("=== 1) 模块导入 OK ===")

@@ -4,9 +4,10 @@ import os
 import sys
 import time
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.abspath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")))
 
-import recorder as rec_mod
+from computer_action_recorder import recorder as rec_mod
 from pynput import keyboard
 
 rec = rec_mod.Recorder()  # 无窗口过滤，方便测试

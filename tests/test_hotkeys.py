@@ -4,9 +4,10 @@ import os
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.abspath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")))
 
-import hotkeys as hk
+from computer_action_recorder import hotkeys as hk
 from pynput import keyboard
 
 print("=== 1) parse / base_name / describe ===")

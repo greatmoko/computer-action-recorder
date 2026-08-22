@@ -82,11 +82,34 @@ JSON 文本，可直接用文本编辑器查看/修改，字段全部使用可�
 }
 ```
 
+## 目录结构
+
+```
+computer-action-recorder/
+├── main.py                      # 程序入口（python main.py）
+├── requirements.txt             # 运行依赖
+├── pyproject.toml               # 项目元数据（src 布局、可选 pip install -e .）
+├── build.bat                    # 打包成单个 exe
+├── MacroRecorder.spec           # PyInstaller 配置
+├── src/
+│   └── computer_action_recorder/    # 核心包
+│       ├── __init__.py
+│       ├── app.py               # 主界面 / 入口
+│       ├── recorder.py          # 录制（全局钩子捕获鼠标键盘）
+│       ├── player.py            # 回放（注入 + 速度/循环/坐标缩放）
+│       ├── hotkeys.py           # 全局快捷键管理与配置读写
+│       └── format.py            # .mhrec 文件保存 / 加载
+├── tests/                       # 逻辑测试（python tests/test_*.py）
+└── diagnostics/                 # exe 探测 / 诊断脚本（仅供开发调试）
+```
+
+运行时的 `recordings/` 与 `hotkeys.json`（已 gitignore）生成在项目根，打包后生成在 exe 同目录。
+
 ## 从源码运行
 
 ```
-pip install pynput
-python app.py
+pip install -r requirements.txt
+python main.py
 ```
 
 ## 打包成单个 exe
