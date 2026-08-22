@@ -119,7 +119,7 @@ pip install pyinstaller
 build.bat
 ```
 
-生成 `dist\MacroRecorder.exe`（单个文件，体积约 10~15 MB）。
+生成 `dist\电脑动作录制播放器.exe`（单个文件，体积约 10~15 MB）。
 也可把 exe 拷到任意 Windows 10/11 电脑上直接运行，无需安装 Python。
 
 ## 开源协议

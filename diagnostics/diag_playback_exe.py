@@ -13,7 +13,7 @@ import pynput.mouse
 
 user32 = ctypes.windll.user32
 PROJ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
-EXE = os.path.join(PROJ, "dist", "MacroRecorder.exe")
+EXE = os.path.join(PROJ, "dist", "电脑动作录制播放器.exe")
 REC_DIR = os.path.join(PROJ, "dist", "recordings")
 TITLE = "MyHome 鼠标键盘宏录制器"
 
@@ -31,7 +31,7 @@ rec_path = os.path.join(REC_DIR, "录制_测试.mhrec")
 json.dump(data, open(rec_path, "w", encoding="utf-8"), ensure_ascii=False)
 print("[0] 已写入测试录制 %d 事件（约5秒）" % len(evs))
 
-subprocess.run(["taskkill", "/IM", "MacroRecorder.exe", "/F"], capture_output=True)
+subprocess.run(["taskkill", "/IM", "电脑动作录制播放器.exe", "/F"], capture_output=True)
 time.sleep(1)
 proc = subprocess.Popen([EXE])
 time.sleep(4)   # 等列表自动刷新

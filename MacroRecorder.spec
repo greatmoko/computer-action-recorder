@@ -26,7 +26,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='MacroRecorder',
+    name='电脑动作录制播放器',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

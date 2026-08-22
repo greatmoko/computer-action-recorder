@@ -14,7 +14,7 @@ import pynput.mouse
 
 user32 = ctypes.windll.user32
 PROJ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir))
-EXE = os.path.join(PROJ, "dist", "MacroRecorder.exe")
+EXE = os.path.join(PROJ, "dist", "电脑动作录制播放器.exe")
 REC_DIR = os.path.join(PROJ, "dist", "recordings")
 TITLE = "MyHome 鼠标键盘宏录制器"
 
@@ -25,7 +25,7 @@ for f in os.listdir(REC_DIR):
         os.remove(os.path.join(REC_DIR, f))
 
 # 0) 杀掉可能残留的实例
-subprocess.run(["taskkill", "/IM", "MacroRecorder.exe", "/F"],
+subprocess.run(["taskkill", "/IM", "电脑动作录制播放器.exe", "/F"],
                capture_output=True)
 time.sleep(1)
 
