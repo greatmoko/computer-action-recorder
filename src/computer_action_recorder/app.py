@@ -16,6 +16,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from pynput import keyboard as pynput_keyboard
 
+from computer_action_recorder import adjust as adj
 from computer_action_recorder import format as fmt
 from computer_action_recorder import hotkeys as hk
 from computer_action_recorder import player as player_mod
@@ -50,6 +51,8 @@ class App:
         self._capture_cb = None          # 设置快捷键时的“等待下一次按键”回调
         self._hk_dlg = None              # 快捷键设置窗口
         self._hk_dlg_rows = None         # 设置窗口里的显示行（action -> label）
+        self._adjust_dlg = None          # 调整窗口（有则避免重复打开）
+        self._adjust_events = None       # 调整窗口里的工作副本事件列表
 
         self.recorder = rec_mod.Recorder(
             excluded_window_getter=self._window_rect,
@@ -129,6 +132,9 @@ class App:
         self.btn_play.pack(fill="x", pady=3)
         ttk.Button(frm_ctrl, text="快捷键设置...", command=self.open_hotkey_settings)\
             .pack(fill="x", pady=3)
+        self.btn_adjust = ttk.Button(frm_ctrl, text="调整", command=self.open_adjust,
+                                     state="disabled")
+        self.btn_adjust.pack(fill="x", pady=3)
 
         ttk.Separator(frm_ctrl).pack(fill="x", pady=8)
         ttk.Label(frm_ctrl, text="回放速度 (倍)").pack(anchor="w")
@@ -353,6 +359,22 @@ class App:
             return None
         return self._file_paths[idx]
 
+    def _update_adjust_state(self):
+        """「调整」按钮仅在已加载一段记录时可用。"""
+        try:
+            self.btn_adjust.configure(state="normal" if self._current_data else "disabled")
+        except Exception:
+            pass
+
+    def _select_path(self, path):
+        """在列表里选中并滚动到指定文件。"""
+        for i, q in enumerate(self._file_paths):
+            if os.path.normcase(q) == os.path.normcase(path):
+                self.listbox.selection_clear(0, "end")
+                self.listbox.selection_set(i)
+                self.listbox.see(i)
+                return
+
     def load_selected(self):
         p = self._selected_path()
         if not p:
@@ -368,6 +390,7 @@ class App:
             return False
         self._current_data = data
         self._current_path = path
+        self._update_adjust_state()
         n = len(data.get("events", []))
         self._log("已加载: %s（%d 个事件，录制屏幕 %sx%s）" %
                   (os.path.basename(path), n, data.get("screen_w"), data.get("screen_h")))
@@ -407,8 +430,195 @@ class App:
             if self._current_path == p:
                 self._current_data = None
                 self._current_path = None
+            self._update_adjust_state()
         except Exception as e:
             messagebox.showerror("删除失败", str(e))
+
+    # ==================== 调整记录 ====================
+    def open_adjust(self):
+        """打开调整窗口：以按钮形式逐条展示记录的操作，可修改参数后另存为新记录。"""
+        if self._current_data is None:
+            messagebox.showinfo("提示", "请先在列表中选择一个录制文件")
+            return
+        if self._adjust_dlg is not None and self._adjust_dlg.winfo_exists():
+            self._adjust_dlg.lift()
+            self._adjust_dlg.focus_force()
+            return
+        dlg = tk.Toplevel(self.root)
+        dlg.title("调整")
+        dlg.transient(self.root)
+        dlg.geometry("620x640")
+        dlg.minsize(420, 400)
+        self._adjust_dlg = dlg
+        # 工作副本：编辑只改这里，保存时才据此生成新文件（不动原文件）
+        self._adjust_events = [dict(e) for e in self._current_data.get("events", [])]
+
+        # 顶部工具条
+        top = ttk.Frame(dlg)
+        top.pack(fill="x", padx=8, pady=(8, 4))
+        self._adjust_show_move = tk.BooleanVar(value=False)   # 默认过滤鼠标移动
+        # 用 trace 而非仅 command：任何状态变化（点击或程序改动）都确保重绘
+        self._adjust_show_move.trace_add("write", lambda *a: self._render_adjust())
+        ttk.Checkbutton(top, text="显示鼠标移动",
+                        variable=self._adjust_show_move).pack(side="left")
+        ttk.Button(top, text="保存为新记录", command=self.save_adjust)\
+            .pack(side="left", padx=(12, 0))
+        ttk.Button(top, text="关闭", command=lambda: self._close_adjust(dlg))\
+            .pack(side="right")
+        self._adjust_info = ttk.Label(top, text="", foreground="#666666")
+        self._adjust_info.pack(side="left", padx=(14, 8))
+
+        # 可滚动区域（Canvas + 内嵌 Frame，按顺序渲染操作按钮）
+        wrap = ttk.Frame(dlg)
+        wrap.pack(fill="both", expand=True, padx=8, pady=4)
+        canvas = tk.Canvas(wrap, highlightthickness=0)
+        sb = ttk.Scrollbar(wrap, command=canvas.yview)
+        canvas.configure(yscrollcommand=sb.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        inner = ttk.Frame(canvas)
+        inner_id = canvas.create_window((0, 0), window=inner, anchor="nw")
+        inner.bind("<Configure>",
+                   lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>",
+                    lambda e: canvas.itemconfigure(inner_id, width=e.width))
+        self._adjust_canvas = canvas
+        self._adjust_inner = inner
+        dlg.bind("<MouseWheel>", self._adjust_on_wheel)   # 整窗滚动，子控件也能滚
+
+        dlg.protocol("WM_DELETE_WINDOW", lambda: self._close_adjust(dlg))
+        self._render_adjust()
+
+    def _adjust_on_wheel(self, event):
+        try:
+            self._adjust_canvas.yview_scroll(-1 if event.delta > 0 else 1, "units")
+        except Exception:
+            pass
+
+    def _render_adjust(self):
+        """重建操作按钮列表，默认跳过被过滤的鼠标移动。"""
+        try:
+            inner = self._adjust_inner
+            for child in inner.winfo_children():
+                child.destroy()
+        except Exception:
+            return
+        show_move = self._adjust_show_move.get()
+        n_move = sum(1 for e in self._adjust_events if e.get("type") == "mouse_move")
+        try:
+            self._adjust_info.configure(
+                text="共 %d 个事件 · 鼠标移动 %d 个%s" % (
+                    len(self._adjust_events), n_move,
+                    "（已隐藏）" if n_move and not show_move else ""))
+        except Exception:
+            pass
+        num = 0
+        for idx, ev in enumerate(self._adjust_events):
+            if ev.get("type") == "mouse_move" and not show_move:
+                continue
+            num += 1
+            bg, fg = adj.event_color(ev)
+            label = adj.event_label(ev)
+            tk.Button(inner, text="%02d  %s" % (num, label), anchor="w",
+                      bg=bg, fg=fg, activebackground=bg, activeforeground=fg,
+                      relief="groove", highlightthickness=0,
+                      command=lambda i=idx: self._edit_event(i))\
+                .pack(fill="x", pady=1, padx=2)
+        if num == 0:
+            tk.Label(inner, text="（没有可显示的操作）").pack(padx=8, pady=8)
+
+    def _edit_event(self, index):
+        """弹出编辑弹层，展示并可修改一个事件的参数。"""
+        ev = self._adjust_events[index]
+        dlg = tk.Toplevel(self._adjust_dlg)
+        dlg.title("修改参数")
+        dlg.transient(self._adjust_dlg)
+        dlg.resizable(False, False)
+        dlg.grab_set()
+        dlg.geometry("+%d+%d" % (self._adjust_dlg.winfo_rootx() + 60,
+                                 self._adjust_dlg.winfo_rooty() + 60))
+        ttk.Label(dlg, text=adj.event_label(ev)).pack(padx=12, pady=(10, 4))
+        entries = {}
+        for field, label, kind in adj.edit_fields(ev):
+            frm = ttk.Frame(dlg)
+            frm.pack(fill="x", padx=12, pady=3)
+            ttk.Label(frm, text=label, width=12).pack(side="left")
+            if kind == "button":
+                var = tk.StringVar(value=ev.get(field, "left"))
+                ttk.Combobox(frm, textvariable=var, state="readonly",
+                             values=["left", "right", "middle"], width=10)\
+                    .pack(side="left", padx=6)
+            else:
+                var = tk.StringVar(value=str(ev.get(field, "")))
+                ttk.Entry(frm, textvariable=var, width=14).pack(side="left", padx=6)
+            entries[field] = (kind, var)
+
+        def on_ok():
+            new_ev = dict(ev)
+            for field, (kind, var) in entries.items():
+                val = var.get()
+                if kind == "int":
+                    try:
+                        new_ev[field] = int(val)
+                    except ValueError:
+                        messagebox.showerror("错误", "「%s」请输入整数" % field,
+                                             parent=dlg)
+                        return
+                elif kind == "text":
+                    new_ev[field] = val.strip()
+                elif kind == "button":
+                    new_ev[field] = val
+            # 编辑改键名后尽量重算虚拟键码，保证可回放；单字符键同步更新 char
+            if ev.get("type") in ("key_down", "key_up"):
+                kname = new_ev.get("key")
+                vk = adj.resolve_vk(kname)
+                new_ev["vk"] = vk if vk is not None else None
+                if kname and len(kname) == 1:
+                    new_ev["char"] = kname
+            self._adjust_events[index] = new_ev
+            dlg.destroy()
+            self._render_adjust()
+            self._log("已修改第 %d 项操作（%s）" % (index + 1, adj.event_label(new_ev)))
+
+        btns = ttk.Frame(dlg)
+        btns.pack(pady=(8, 10))
+        ttk.Button(btns, text="确定", command=on_ok).pack(side="left", padx=8)
+        ttk.Button(btns, text="取消", command=dlg.destroy).pack(side="left", padx=8)
+
+    def save_adjust(self):
+        """把调整后的事件另存为一个新的记录文件，不改动原文件。"""
+        if not self._adjust_events:
+            return
+        try:
+            data = dict(self._current_data)
+            data["events"] = [dict(e) for e in self._adjust_events]
+            data["recorded_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+        except Exception:
+            return
+        base = os.path.splitext(os.path.basename(self._current_path or ""))[0] or "录制"
+        path = os.path.join(self.rec_dir, base + "_调整" + fmt.FILE_EXT)
+        i = 1
+        while os.path.exists(path):
+            path = os.path.join(self.rec_dir, "%s_调整_%d%s" % (base, i, fmt.FILE_EXT))
+            i += 1
+        try:
+            fmt.save(data, path)
+        except Exception as e:
+            messagebox.showerror("保存失败", str(e))
+            self._log("保存调整后的记录失败: %s" % e)
+            return
+        self._log("已另存为调整后的记录: %s（%d 个事件）" %
+                  (os.path.basename(path), len(data["events"])))
+        self._refresh_file_list()
+        self._select_path(path)
+
+    def _close_adjust(self, dlg):
+        self._adjust_dlg = None
+        self._adjust_events = None
+        try:
+            dlg.destroy()
+        except Exception:
+            pass
 
     # ==================== 右键菜单 ====================
     def _show_list_menu(self, event):
@@ -865,6 +1075,12 @@ class App:
 
     def on_close(self):
         self._capture_cb = None
+        try:
+            if self._adjust_dlg is not None and self._adjust_dlg.winfo_exists():
+                self._adjust_dlg.destroy()
+                self._adjust_dlg = None
+        except Exception:
+            pass
         try:
             self.player.cancel()
         except Exception:

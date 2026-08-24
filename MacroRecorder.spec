@@ -27,6 +27,7 @@ exe = EXE(
     a.datas,
     [],
     name='电脑动作录制播放器',
+    icon='icon.ico',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
