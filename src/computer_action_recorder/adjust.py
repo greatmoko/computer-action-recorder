@@ -25,12 +25,19 @@ _KEY_ALIAS = {
 
 
 def key_label(keyname):
-    """按键名 -> 可显示的完整名称；控制字符 / 不可打印字符给十六进制，避免显示‘□’。"""
+    """按键名 -> 可显示的完整名称。
+
+    Ctrl+字母录制时可能留下 \\x01-\\x1A 控制字符，还原为 a-z；
+    其余不可打印字符给十六进制，避免显示‘□’。
+    """
     if not isinstance(keyname, str):
         return "?" if keyname is None else str(keyname)
     name = _KEY_ALIAS.get(keyname, keyname)
     if len(name) == 1:
-        return name if name.isprintable() else "0x%02X" % ord(name)
+        code = ord(name)
+        if 1 <= code <= 26:  # Ctrl+A .. Ctrl+Z -> a .. z
+            return chr(code + 64).lower()
+        return name if name.isprintable() else "0x%02X" % code
     # 多字符键名（如 ctrl-left / enter / f8 / tab）
     return name if name.isprintable() else "0x%02X" % ord(name[0])
 

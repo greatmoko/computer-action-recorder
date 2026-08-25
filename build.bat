@@ -3,26 +3,28 @@ chcp 65001 >nul
 cd /d "%~dp0"
 
 echo ============================================
-echo   building 电脑动作录制播放器 ...
+echo   Building Macro Recorder ...
 echo ============================================
 
-rem 若宏程序正在运行，exe 被占用会导致覆盖失败，先关闭它
-taskkill /IM 电脑动作录制播放器.exe /F >nul 2>&1 && echo 已关闭正在运行的电脑动作录制播放器.exe
-rem 上一轮的 exe 可能处于锁定状态，稍等片刻再开始打包
-timeout /t 1 /nobreak >nul
+rem Close previous packaged exe if still running (avoids file-lock on overwrite).
+rem Do NOT put Chinese characters on taskkill lines: CMD+UTF-8 can break parsing
+rem and abort the script BEFORE PyInstaller runs (no .exe produced).
+if exist dist\*.exe (
+  for %%F in (dist\*.exe) do taskkill /F /IM "%%~nxF" >nul 2>&1
+)
+ping -n 2 127.0.0.1 >nul
 
-pyinstaller --noconfirm --clean MacroRecorder.spec
-
+python -m PyInstaller --noconfirm --clean MacroRecorder.spec
 if errorlevel 1 (
   echo.
   echo  BUILD FAILED
+  echo  Tip: pip install pyinstaller
   pause
   exit /b 1
 )
 
 echo.
-echo  DONE. Output: dist\电脑动作录制播放器.exe
-echo  size:
-dir /-c dist\电脑动作录制播放器.exe
+echo  DONE. Output folder: dist\
+dir /b dist\*.exe
 echo.
 pause

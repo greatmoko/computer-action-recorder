@@ -34,6 +34,18 @@ for k in samples:
     assert ok, "无法还原 key: %r" % k
 print("=== 2) key 编解码往返 OK ===")
 
+# --- Ctrl+字母：控制字符应还原为字母名 ---
+for raw, want_key in (
+    (keyboard.KeyCode(vk=0x43, char="\x03"), "c"),
+    (keyboard.KeyCode(vk=0x56, char="\x16"), "v"),
+    (keyboard.KeyCode(vk=None, char="\x03"), "c"),  # 无 vk 时按控制字符映射
+):
+    d = rec_mod.key_desc(raw)
+    assert d["key"] == want_key, "Ctrl 字母还原失败: %r -> %r (期望 %r)" % (raw, d, want_key)
+    assert d.get("char") == want_key
+    print("   Ctrl+%s: %r -> %s" % (want_key.upper(), raw, d))
+print("=== 2b) Ctrl+C / Ctrl+V 键名还原 OK ===")
+
 # --- 文件格式 保存/加载 往返 (v2) ---
 data = fmt.build([
     {"type": "mouse_down", "button": "left", "x": 100, "y": 200, "delay_ms": 0},

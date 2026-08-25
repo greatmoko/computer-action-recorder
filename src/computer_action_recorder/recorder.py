@@ -45,14 +45,39 @@ def _vk_of(key):
         return None
 
 
+def _normalize_keycode_name(char, vk):
+    """把 KeyCode 还原成可读按键名。
+
+    按住 Ctrl 时 Windows/pynput 会把字母变成控制字符（如 Ctrl+C -> \\x03、
+    Ctrl+V -> \\x16），这里还原为 c / v，便于显示与编辑。
+    """
+    if char and len(char) == 1:
+        code = ord(char)
+        if code < 32:
+            if vk is not None and 0x41 <= vk <= 0x5A:
+                return chr(vk).lower()
+            if 1 <= code <= 26:  # Ctrl+A .. Ctrl+Z
+                return chr(code + 64).lower()
+        else:
+            return char
+    if vk is not None:
+        if 0x41 <= vk <= 0x5A:
+            return chr(vk).lower()
+        if 0x30 <= vk <= 0x39:
+            return chr(vk)
+        return str(vk)
+    return char
+
+
 def key_desc(key):
     """把 pynput 的 key 对象转成可序列化字典（完整英文名，附带 vk 虚拟键码）。"""
     if isinstance(key, keyboard.Key):
         return {"key": key.name, "vk": _vk_of(key)}
     if isinstance(key, keyboard.KeyCode):
-        d = {"key": key.char, "vk": key.vk}
-        if key.char:
-            d["char"] = key.char
+        name = _normalize_keycode_name(key.char, key.vk)
+        d = {"key": name, "vk": key.vk}
+        if name and len(name) == 1 and name.isprintable():
+            d["char"] = name
         return d
     return {"key": str(key), "vk": None}
 

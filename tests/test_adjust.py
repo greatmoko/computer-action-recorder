@@ -25,7 +25,9 @@ cases = [
     ({"type": "key_up", "key": "f8"}, "松开 f8"),
     ({"type": "key_down", "key": "ctrl_l"}, "按下 ctrl-left"),
     ({"type": "key_down", "key": "alt_r"}, "按下 alt-right"),
-    ({"type": "key_down", "key": "\x13"}, "按下 0x13"),   # 控制字符不再显示�/□
+    ({"type": "key_down", "key": "\x13"}, "按下 s"),   # Ctrl+S 控制字符还原为 s
+    ({"type": "key_down", "key": "\x03"}, "按下 c"),   # Ctrl+C
+    ({"type": "key_down", "key": "\x16"}, "按下 v"),   # Ctrl+V
     ({"type": "key_up", "key": None}, "松开 ?"),
 ]
 for ev, want in cases:
@@ -38,7 +40,9 @@ assert adj.key_label("ctrl_l") == "ctrl-left"
 assert adj.key_label("shift_r") == "shift-right"
 assert adj.key_label("enter") == "enter"
 assert adj.key_label("a") == "a"
-assert adj.key_label("\x13") == "0x13"
+assert adj.key_label("\x13") == "s"
+assert adj.key_label("\x03") == "c"
+assert adj.key_label("\x16") == "v"
 assert adj.key_label(None) == "?"
 print("=== 2b) key_label 完整名/控制字符 OK ===")
 
