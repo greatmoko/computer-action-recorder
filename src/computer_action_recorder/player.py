@@ -155,15 +155,22 @@ class Player:
 
     @staticmethod
     def _to_pynput_key(ev):
-        """把事件字典里的 key 描述还原成 pynput 的 key 对象。"""
+        """把事件字典里的 key 描述还原成 pynput 的 key 对象。
+
+        vk 是调整界面中明确可编辑的执行参数，因此有有效 vk 时优先使用它；
+        key 作为可读名称和没有 vk 时的回退。这样只修改 vk 也会真正生效。
+        """
+        vk = ev.get("vk")
+        if vk is not None:
+            try:
+                return keyboard.KeyCode.from_vk(int(vk))
+            except (TypeError, ValueError):
+                pass
         name = ev.get("key")
         if name:
             key = getattr(keyboard.Key, name, None)
             if key is not None:
                 return key
-        vk = ev.get("vk")
-        if vk:
-            return keyboard.KeyCode.from_vk(vk)
         char = ev.get("char")
         if char:
             return keyboard.KeyCode.from_char(char)

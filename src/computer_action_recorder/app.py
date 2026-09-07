@@ -568,13 +568,20 @@ class App:
                     new_ev[field] = val.strip()
                 elif kind == "button":
                     new_ev[field] = val
-            # 编辑改键名后尽量重算虚拟键码，保证可回放；单字符键同步更新 char
+            # 改按键名称时自动同步 vk；但只改 vk 时必须保留用户输入的值。
+            # 旧实现无论用户改了什么都会按 key 重算 vk，导致“虚拟键码”
+            # 字段实际上不可编辑。
             if ev.get("type") in ("key_down", "key_up"):
+                old_name = ev.get("key")
                 kname = new_ev.get("key")
-                vk = adj.resolve_vk(kname)
-                new_ev["vk"] = vk if vk is not None else None
-                if kname and len(kname) == 1:
-                    new_ev["char"] = kname
+                if kname != old_name:
+                    vk = adj.resolve_vk(kname)
+                    if vk is not None:
+                        new_ev["vk"] = vk
+                    if kname and len(kname) == 1:
+                        new_ev["char"] = kname
+                    else:
+                        new_ev.pop("char", None)
             self._adjust_events[index] = new_ev
             dlg.destroy()
             self._render_adjust()
@@ -607,6 +614,10 @@ class App:
             messagebox.showerror("保存失败", str(e))
             self._log("保存调整后的记录失败: %s" % e)
             return
+        # 另存为后立即把“当前记录”切换到新文件。否则列表虽然出现了
+        # 新文件，回放仍可能继续使用保存前的 self._current_data。
+        self._current_data = data
+        self._current_path = path
         self._log("已另存为调整后的记录: %s（%d 个事件）" %
                   (os.path.basename(path), len(data["events"])))
         self._refresh_file_list()
