@@ -15,3 +15,6 @@ dist/
 hotkeys.json
 recordings/
 *.mhrec
+
+# CodeGraph index
+.codegraph/
